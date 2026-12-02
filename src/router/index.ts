@@ -492,6 +492,34 @@ const router = createRouter({
           },
         },
         {
+          path: "/portal/inbox",
+          name: "inbox",
+          component: () => import("../views/Portal/InboxModal.vue"),
+          meta: {
+            page_title: "Agent Inbox",
+            theme_color: {
+              light: "#b5b5b5",
+              dark: "#0d0d0d",
+            },
+            requiresAuth: true,
+            noSurvey: true,
+          },
+        },
+        {
+          path: "/portal/inbox/:id",
+          name: "inboxitem",
+          component: () => import("../views/Portal/InboxItem.vue"),
+          meta: {
+            page_title: "Agent Request",
+            theme_color: {
+              light: "#b5b5b5",
+              dark: "#0d0d0d",
+            },
+            requiresAuth: true,
+            noSurvey: true,
+          },
+        },
+        {
           path: "/portal/add",
           name: "addclass",
           component: () => import("../views/Portal/AddClass.vue"),

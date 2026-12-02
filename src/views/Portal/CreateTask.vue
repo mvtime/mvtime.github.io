@@ -156,16 +156,16 @@ export default {
       this.$refs.taskFields?.focusDate();
     }
 
-    // remove the class and date from the query
+    // remove the class, date, and name from the query
     this.$router.replace({
       ...this.$route,
-      query: { ...this.$route.query, class: undefined, date: undefined },
+      query: { ...this.$route.query, class: undefined, date: undefined, name: undefined },
     });
   },
   data() {
     return {
       task: {
-        name: "",
+        name: this.$route.query?.name ? this.$route.query.name : "",
         date: this.$route.query?.date ? this.$route.query.date : "",
         description: "",
         type: this.$route.params.tasktype ? this.$route.params.tasktype : "task",

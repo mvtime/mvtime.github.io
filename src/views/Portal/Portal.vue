@@ -169,6 +169,12 @@
           :class="{ alt: page == tab }"
           :src="`portal-${tab}-icon`"
         ></span>
+        <span
+          class="portal_mobile_nav_page__badge"
+          v-if="tab == 'right' && $store.inbox_pending.length"
+          :title="`${$store.inbox_pending.length} waiting in your inbox`"
+          >{{ $store.inbox_pending.length }}</span
+        >
       </button>
     </nav>
     <!-- show overlay only if router-view is active -->
@@ -616,6 +622,7 @@ header.portal_info {
   display: none;
 }
 .portal_mobile_nav .portal_mobile_nav_page {
+  position: relative;
   flex: 1 1 33%;
   /* style */
   border: none;
@@ -651,6 +658,21 @@ header.portal_info {
 .portal_mobile_nav_page__icon.alt {
   opacity: 1;
   scale: 1.2;
+}
+.portal_mobile_nav_page__badge {
+  position: absolute;
+  top: calc(50% - 26px);
+  left: calc(50% + 8px);
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 1000px;
+  background-color: var(--color-theme);
+  color: var(--color-theme-accent);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  pointer-events: none;
 }
 .portal_mobile_nav_page__icon[src="portal-left-icon"] {
   background-image: url(@/assets/img/general/portal/nav/left.png);

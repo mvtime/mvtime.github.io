@@ -44,6 +44,7 @@
         <div class="auth_logout can_logout">Log Out</div>
       </div>
       <div class="flex_spacer"></div>
+      <AgentInbox />
       <UpcomingTasks :loading="loading" />
       <div class="flex_spacer"></div>
     </div>
@@ -70,11 +71,13 @@
 <script>
 import SidebarToggle from "@/components/Portal/SidebarToggle.vue";
 import UpcomingTasks from "@/components/Portal/UpcomingTasks.vue";
+import AgentInbox from "@/components/Portal/AgentInbox.vue";
 export default {
   name: "RightBar",
   components: {
     SidebarToggle,
     UpcomingTasks,
+    AgentInbox,
   },
   props: {
     paged: {
