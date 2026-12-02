@@ -38,8 +38,9 @@ async function close_tag(tag) {
 async function show_inbox(data) {
   const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
   const focused = windows.find((client) => client.focused);
-  // a focused app shows its own toast; iOS revokes push if we skip a notification, so always notify there
-  if (focused && !/iPhone|iPad|iPod/.test(navigator.userAgent)) {
+  // a focused app shows its own toast; Safari (iOS, iPadOS, macOS) revokes push if we skip a notification
+  const safari = /AppleWebKit/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
+  if (focused && !safari) {
     focused.postMessage(data);
     return;
   }

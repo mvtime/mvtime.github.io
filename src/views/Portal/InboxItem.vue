@@ -153,7 +153,7 @@
 import smoothReflow from "vue-smooth-reflow";
 import showdown from "showdown";
 import ClassNameChip from "@/components/Portal/ClassNameChip.vue";
-import { effectiveStatus, relativeTime, statusText, timeLeft } from "@/common/inbox";
+import { cleanHtml, effectiveStatus, relativeTime, statusText, timeLeft } from "@/common/inbox";
 import { ErrorToast, SuccessToast, WarningToast } from "@svonk/util";
 import "@/assets/style/overlay.css";
 import "@/assets/style/markdown.css";
@@ -203,7 +203,7 @@ export default {
       return this.$store.inbox_task(this.item?.task_ref);
     },
     body() {
-      return converter.makeHtml(this.item.body);
+      return cleanHtml(converter.makeHtml(this.item.body));
     },
     context() {
       const labels = { project: "Project", cwd: "Directory", tool: "Tool", command: "Command" };

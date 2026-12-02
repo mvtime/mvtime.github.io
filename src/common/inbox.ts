@@ -200,33 +200,50 @@ export function escapeHtml(value: unknown): string {
   return String(value ?? "").replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 }
 
+const DEVICES: [RegExp, string][] = [
+  [/iPad/, "iPad"],
+  [/iPhone|iPod/, "iPhone"],
+  [/Android/, "Android"],
+  [/CrOS/, "Chromebook"],
+  [/Mac OS X|Macintosh/, "Mac"],
+  [/Windows/, "Windows"],
+  [/Linux/, "Linux"],
+];
+const BROWSERS: [RegExp, string][] = [
+  [/Edg\//, "Edge"],
+  [/OPR\//, "Opera"],
+  [/Firefox|FxiOS/, "Firefox"],
+  [/Chrome|CriOS/, "Chrome"],
+  [/Safari/, "Safari"],
+];
+
 /** Friendly device label from a user agent, e.g. "iPhone · Safari" or "Mac · Chrome". */
 export function deviceLabel(ua: string = ""): string {
-  const device = /iPad/.test(ua)
-    ? "iPad"
-    : /iPhone|iPod/.test(ua)
-      ? "iPhone"
-      : /Android/.test(ua)
-        ? "Android"
-        : /CrOS/.test(ua)
-          ? "Chromebook"
-          : /Mac OS X|Macintosh/.test(ua)
-            ? "Mac"
-            : /Windows/.test(ua)
-              ? "Windows"
-              : /Linux/.test(ua)
-                ? "Linux"
-                : "Device";
-  const browser = /Edg\//.test(ua)
-    ? "Edge"
-    : /OPR\//.test(ua)
-      ? "Opera"
-      : /Firefox|FxiOS/.test(ua)
-        ? "Firefox"
-        : /Chrome|CriOS/.test(ua)
-          ? "Chrome"
-          : /Safari/.test(ua)
-            ? "Safari"
-            : "Browser";
+  const device = DEVICES.find(([pattern]) => pattern.test(ua))?.[1] || "Device";
+  const browser = BROWSERS.find(([pattern]) => pattern.test(ua))?.[1] || "Browser";
   return `${device} · ${browser}`;
+}
+
+const SAFE_TAGS = [
+  "A", "B", "BLOCKQUOTE", "BR", "CODE", "DEL", "EM", "H1", "H2", "H3", "H4", "H5", "H6", "HR", "I",
+  "LI", "OL", "P", "PRE", "S", "STRONG", "TABLE", "TBODY", "TD", "TH", "THEAD", "TR", "UL",
+];
+
+/** Strip markdown output from agents down to plain formatting (showdown passes raw HTML through). */
+export function cleanHtml(html: string): string {
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  template.content.querySelectorAll("*").forEach((el) => {
+    if (!SAFE_TAGS.includes(el.tagName)) return el.replaceWith(el.textContent || "");
+    for (const attr of [...el.attributes]) {
+      if (el.tagName != "A" || attr.name != "href" || !/^(https?:|mailto:)/i.test(attr.value.trim())) {
+        el.removeAttribute(attr.name);
+      }
+    }
+    if (el.tagName == "A") {
+      el.setAttribute("target", "_blank");
+      el.setAttribute("rel", "noopener noreferrer");
+    }
+  });
+  return template.innerHTML;
 }

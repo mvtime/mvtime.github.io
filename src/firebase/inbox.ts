@@ -12,6 +12,7 @@ const INBOX_LIMIT = 30;
 
 let inboxUnsub: Unsubscribe | null = null;
 let inboxUid: string | null = null;
+let pushRefreshed = false;
 
 function getDb() {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -40,8 +41,18 @@ export function syncInboxListener(uid: string | undefined): void {
       if ("setAppBadge" in navigator) {
         (pending ? navigator.setAppBadge(pending) : navigator.clearAppBadge()).catch(() => {});
       }
+      if (!pushRefreshed) {
+        pushRefreshed = true;
+        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        require("./push")
+          .refreshPush(uid)
+          .catch((err: unknown) => _status.warn("🔔 Couldn't refresh push token", err));
+      }
     },
     (err) => {
+      // the listener is dead now, so let the next setupSnapshot try again
+      inboxUnsub = null;
+      inboxUid = null;
       if (err.code == "permission-denied") {
         _status.warn("⚠ Permission denied for inbox snapshot");
       } else {

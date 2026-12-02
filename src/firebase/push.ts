@@ -4,8 +4,8 @@
  *
  * @module firebase/push
  */
-import { getMessaging, getToken, deleteToken, isSupported } from "firebase/messaging";
-import { collection, deleteDoc, doc, getDocs, orderBy, query, serverTimestamp, setDoc } from "firebase/firestore";
+import { getMessaging, getToken, isSupported } from "firebase/messaging";
+import { collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { Toast } from "@svonk/util";
 import { deviceLabel, escapeHtml } from "@/common/inbox";
 import { _status } from "@/common";
@@ -29,7 +29,8 @@ function isStandalone(): boolean {
 }
 
 function isAppleMobile(): boolean {
-  return /iPhone|iPad|iPod/.test(navigator.userAgent);
+  // iPadOS reports a Mac user agent
+  return /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 }
 
 /** Can this device receive pushes right now (iOS only allows it from the home-screen app)? */
@@ -92,10 +93,31 @@ export async function removePushDevice(uid: string, token: string): Promise<void
   await deleteDoc(doc(db, "users", uid, "push_tokens", token));
   if (token === currentPushToken()) {
     window.localStorage.removeItem(TOKEN_KEY);
-    if (await isSupported().catch(() => false)) {
-      await deleteToken(getMessaging(app)).catch((err) => _status.warn("🔔 Couldn't delete push token", err));
-    }
+    // deleteToken() would register firebase's own worker, so drop the subscription directly
+    const registration = await navigator.serviceWorker?.getRegistration();
+    const subscription = await registration?.pushManager.getSubscription();
+    await subscription?.unsubscribe().catch((err) => _status.warn("🔔 Couldn't unsubscribe from push", err));
     _status.log("🔔 Push disabled on this device");
+  }
+}
+
+/** Keep this device's token fresh (FCM rotates them) and remember it after the app clears storage. */
+export async function refreshPush(uid: string): Promise<void> {
+  if (!("Notification" in window) || Notification.permission !== "granted" || !process.env.FIREBASE_vapidKey) return;
+  const registration = await navigator.serviceWorker?.getRegistration();
+  if (!registration || !(await registration.pushManager.getSubscription())) return;
+  const token = await getToken(getMessaging(app), {
+    vapidKey: process.env.FIREBASE_vapidKey,
+    serviceWorkerRegistration: registration,
+  });
+  const previous = currentPushToken();
+  const token_ref = doc(db, "users", uid, "push_tokens", token);
+  if (previous && previous != token) {
+    await deleteDoc(doc(db, "users", uid, "push_tokens", previous));
+    await enablePush(uid);
+  } else if ((await getDoc(token_ref)).exists()) {
+    await updateDoc(token_ref, { last_seen_at: serverTimestamp() });
+    window.localStorage.setItem(TOKEN_KEY, token);
   }
 }
 

@@ -1019,7 +1019,7 @@ export const useMainStore: StoreDefinition = defineStore({
      * @returns {Promise} A promise that resolves once the response is saved
      */
     async respond_inbox(id: string, input: InboxResponse = {}): Promise<void> {
-      const item = (this.inbox || []).find((entry: InboxItem) => entry.id === id);
+      const item = await this.get_inbox_item(id);
       if (!item || !this.active_ref) throw "Couldn't find that request";
       if (!isPending(item)) throw "This request was already resolved";
       const update = buildResponse(item, input);
@@ -1598,6 +1598,7 @@ export const useMainStore: StoreDefinition = defineStore({
       this.teacher_stats_cache = null;
       this.task_states = {};
       this.inbox = [];
+      if ("clearAppBadge" in navigator) navigator.clearAppBadge().catch(() => {});
       this.teacher = {
         doc_ref: null,
         collection_ref: null,
