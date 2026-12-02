@@ -224,6 +224,9 @@
         </div>
       </div>
       <div class="overlay_contents_text overlay_contents_section">
+        <InboxSettings />
+      </div>
+      <div class="overlay_contents_text overlay_contents_section">
         <p class="email_text">
           You can find controls for your email preferences below. You're opted into all important
           emails by default.
@@ -299,6 +302,7 @@
  */
 
 import ToggleBar from "@/components/ToggleBar.vue";
+import InboxSettings from "@/components/Portal/InboxSettings.vue";
 import "@/assets/style/overlay.css";
 import { SuccessToast, ErrorToast } from "@svonk/util";
 export default {
@@ -306,6 +310,7 @@ export default {
   emits: ["close"],
   components: {
     ToggleBar,
+    InboxSettings,
   },
   data() {
     return {
