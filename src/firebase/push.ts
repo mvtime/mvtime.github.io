@@ -33,6 +33,10 @@ function isAppleMobile(): boolean {
   return /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 }
 
+function isSafari(): boolean {
+  return /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg|Android/.test(navigator.userAgent);
+}
+
 /** Can this device receive pushes right now (iOS only allows it from the home-screen app)? */
 export async function pushSupport(): Promise<PushSupport> {
   if (isAppleMobile() && !isStandalone()) return "install";
@@ -76,7 +80,7 @@ export async function enablePush(uid: string): Promise<string> {
     {
       token,
       device: deviceLabel(navigator.userAgent),
-      platform: isAppleMobile() ? "ios" : isStandalone() ? "pwa" : "browser",
+      platform: isAppleMobile() ? "ios" : isSafari() ? "safari" : isStandalone() ? "pwa" : "browser",
       created_at: serverTimestamp(),
       last_seen_at: serverTimestamp(),
       enabled: true,

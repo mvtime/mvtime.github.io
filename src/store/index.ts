@@ -75,6 +75,7 @@ import {
   schoolUidFromClaims,
 } from "@/common/actingAs";
 import { buildResponse, isPending, normalizeInboxItem, type InboxItem, type InboxResponse } from "@/common/inbox";
+import { currentPushToken, removePushDevice } from "@/firebase/push";
 
 type ClassID = string;
 
@@ -2173,6 +2174,12 @@ export const useMainStore: StoreDefinition = defineStore({
     async logout(): Promise<void> {
       if (router.currentRoute?.value?.meta?.requiresAuth) {
         await router.push({ path: "/" });
+      }
+      const push_token = currentPushToken();
+      if (push_token && this.active_ref?.id) {
+        await removePushDevice(this.active_ref.id, push_token).catch((err) =>
+          _status.warn("🔔 Couldn't remove push device on logout", err)
+        );
       }
       auth.signOut();
       this.clear();
