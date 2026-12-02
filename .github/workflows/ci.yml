@@ -55,5 +55,8 @@ jobs:
       - name: Color contrast helper tests
         run: npm run test:color
 
+      - name: Agent inbox helper tests
+        run: npm run test:inbox
+
       - name: Build
         run: npm run build

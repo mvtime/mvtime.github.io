@@ -74,6 +74,7 @@ import {
   resolveActingAsEmail,
   schoolUidFromClaims,
 } from "@/common/actingAs";
+import { buildResponse, isPending, normalizeInboxItem, type InboxItem, type InboxResponse } from "@/common/inbox";
 
 type ClassID = string;
 
@@ -137,6 +138,8 @@ import {
   writeBatch,
   deleteDoc,
   deleteField,
+  updateDoc,
+  serverTimestamp,
   type DocumentReference,
   type CollectionReference,
   type WriteBatch,
@@ -323,6 +326,12 @@ export const useMainStore: StoreDefinition = defineStore({
        * @default {}
        */
       task_states: {} as Record<string, MeTaskState>,
+      /**
+       * @memberOf .main.state
+       * @property {Array} inbox Newest agent inbox items for the principal (live from users/{uid}/inbox)
+       * @default []
+       */
+      inbox: [] as InboxItem[],
     };
     // setting up store
     let local: string | null = window.localStorage.getItem(`${process.env.VUE_APP_BRAND_NAME_SHORT}_app_state`);
@@ -418,6 +427,17 @@ export const useMainStore: StoreDefinition = defineStore({
       if (!this.upcoming) return [];
       const finished = this.finished_tasks;
       return this.upcoming.filter((task: ProcessedTaskInfo) => !finished.includes(task.ref));
+    },
+    /**
+     * @memberOf .main.getters
+     * @function inbox_pending
+     * @description Get the agent inbox items still waiting on the user (not yet expired)
+     * @returns {Array} Array of pending inbox items, newest first
+     * @default []
+     * @see {@link inbox}
+     */
+    inbox_pending(): InboxItem[] {
+      return (this.inbox || []).filter((item: InboxItem) => isPending(item));
     },
     /**
      * @memberOf .main.getters
@@ -992,6 +1012,53 @@ export const useMainStore: StoreDefinition = defineStore({
     },
     /**
      * @memberOf .main.actions
+     * @function respond_inbox
+     * @description Answer an agent inbox item (approve / deny, answer a question, or mark a notice seen)
+     * @param {String} id The inbox item id
+     * @param {Object} input The response ({ decision } for approvals, { answer } for questions)
+     * @returns {Promise} A promise that resolves once the response is saved
+     */
+    async respond_inbox(id: string, input: InboxResponse = {}): Promise<void> {
+      const item = (this.inbox || []).find((entry: InboxItem) => entry.id === id);
+      if (!item || !this.active_ref) throw "Couldn't find that request";
+      if (!isPending(item)) throw "This request was already resolved";
+      const update = buildResponse(item, input);
+      if (!update) throw "That isn't a valid response";
+      await updateDoc(doc(this.active_ref, "inbox", id), {
+        ...update,
+        responded_via: "app",
+        responded_at: serverTimestamp(),
+      });
+      _status.log(`📥 Responded to inbox item (${update.status})`);
+    },
+    /**
+     * @memberOf .main.actions
+     * @function get_inbox_item
+     * @description Get an inbox item, from the live list or (if older) from the remote database
+     * @param {String} id The inbox item id
+     * @returns {Promise} A promise that resolves to the {Object} inbox item, or null if it doesn't exist
+     */
+    async get_inbox_item(id: string): Promise<InboxItem | null> {
+      const live = (this.inbox || []).find((entry: InboxItem) => entry.id === id);
+      if (live) return live;
+      if (!this.active_ref) return null;
+      const item_doc: DocumentSnapshot = await getDoc(doc(this.active_ref, "inbox", id));
+      return item_doc.exists() ? normalizeInboxItem(item_doc.id, item_doc.data()) : null;
+    },
+    /**
+     * @memberOf .main.actions
+     * @function inbox_task
+     * @description Get the loaded task an inbox item refers to (classId~taskId)
+     * @param {String} ref The task_ref of the inbox item
+     * @returns {Object|null} The processed task, if loaded
+     */
+    inbox_task(ref: string | null): ProcessedTaskInfo | null {
+      if (!ref) return null;
+      const tasks = (this.tasks || []) as ProcessedTaskInfo[];
+      return tasks.find((task) => !!task.ref && this.path_to_ref(task.ref) === ref) || null;
+    },
+    /**
+     * @memberOf .main.actions
      * @function note_for
      * @description Get the note for the given ref
      * @param {String} ref The ref of the task to get the note for
@@ -1530,6 +1597,7 @@ export const useMainStore: StoreDefinition = defineStore({
       this.stats_cache = null;
       this.teacher_stats_cache = null;
       this.task_states = {};
+      this.inbox = [];
       this.teacher = {
         doc_ref: null,
         collection_ref: null,

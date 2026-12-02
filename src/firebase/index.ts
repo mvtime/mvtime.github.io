@@ -54,6 +54,7 @@ import {
   finishedSetsEqual,
   hydrateAndListen,
 } from "./classListeners";
+import { syncInboxListener, unsubscribeInbox } from "./inbox";
 
 function getMainStore() {
   // require() after both modules have finished initializing (same pattern as pre-cycle-break main).
@@ -172,6 +173,7 @@ function setupSnapshot(uid: string | undefined): void {
       }
     }
   );
+  syncInboxListener(uid);
   subscribed = true;
 }
 
@@ -188,6 +190,7 @@ function unsubscribe(show_prompt: boolean = false): void {
     _status.log("⬥ Unsubscribed from remote changes");
   }
   unsubscribeAllClassListeners();
+  unsubscribeInbox();
   subscribed = false;
 }
 
