@@ -44,11 +44,12 @@ async function show_inbox(data) {
     focused.postMessage(data);
     return;
   }
+  const ask = { approval: "needs your approval", question: "has a question" }[data.kind] || "sent a notice";
   await self.registration.showNotification(data.title || "New request", {
-    body: [data.agent, data.body].filter(Boolean).join(" · "),
+    body: [`${data.agent || "Your agent"} ${ask}`, data.body].filter(Boolean).join("\n"),
     tag: data.id,
     renotify: true,
-    requireInteraction: data.kind == "approval",
+    requireInteraction: data.kind == "approval" || data.priority == "high",
     icon: INBOX_ICON,
     badge: INBOX_BADGE,
     actions: inbox_actions(data),

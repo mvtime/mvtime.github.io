@@ -4,7 +4,7 @@
       <router-link :to="{ name: 'inbox', query: $route.query }" class="agent_inbox__title"
         >Inbox</router-link
       >
-      <span class="agent_inbox__count">{{ items.length }}</span>
+      <span class="agent_inbox__count" :aria-label="`${items.length} waiting`">{{ items.length }}</span>
     </h5>
     <hr class="agent_inbox_hr" />
     <transition-group class="requests_container" name="upcoming-group" tag="div">
@@ -21,7 +21,7 @@
       >
         <div class="task_card_icon">
           <div class="task_card_icon_container">
-            <div class="task_card_icon_container__img agent_inbox__icon"></div>
+            <div class="task_card_icon_container__img agent_inbox__icon" :class="item.kind"></div>
           </div>
         </div>
         <div class="task_card_details">
@@ -29,9 +29,7 @@
           <div class="task_card_details__extended">
             <span class="task_card_details__extended__date">{{ item.agent.name }}</span>
             &nbsp;|&nbsp;
-            <span class="task_card_details__extended__type">{{
-              time_left(item.expires_at, now) || kind_text[item.kind]
-            }}</span>
+            <span class="task_card_details__extended__type">{{ status(item) }}</span>
           </div>
         </div>
       </a>
@@ -50,7 +48,7 @@ export default {
       kind_text: {
         approval: "Needs approval",
         question: "Has a question",
-        notice: "Notice",
+        notice: "Sent a notice",
       },
     };
   },
@@ -66,7 +64,12 @@ export default {
     clearInterval(this.timer);
   },
   methods: {
-    time_left: timeLeft,
+    status(item) {
+      const text = item.priority == "high" ? "Urgent" : this.kind_text[item.kind];
+      if (!item.expires_at) return text;
+      const minutes = Math.ceil((item.expires_at - this.now) / 60000);
+      return `${text} · ${minutes < 60 ? `${minutes}m` : timeLeft(item.expires_at, this.now)} left`;
+    },
     show_item(item) {
       this.$router.push({ name: "inboxitem", params: { id: item.id }, query: this.$route.query });
     },
@@ -113,7 +116,7 @@ export default {
 .agent_inbox {
   width: 100%;
   flex-shrink: 0;
-  padding: var(--padding-sidebar) 0;
+  padding-bottom: var(--padding-sidebar);
 }
 h5 {
   font-size: 17px;
@@ -162,8 +165,16 @@ h5 {
 .requests_container_request.urgent {
   --color-calendar-task: var(--color-on-overlay-link-remove-hover);
 }
-.task_card_icon_container__img.agent_inbox__icon {
-  background-image: url(@/assets/img/general/portal/magic.png);
-  background-image: url(@/assets/img/general/portal/magic.svg);
+.agent_inbox__icon.approval {
+  background-image: url(@/assets/img/general/portal/inbox/approval.png);
+  background-image: url(@/assets/img/general/portal/inbox/approval.svg);
+}
+.agent_inbox__icon.question {
+  background-image: url(@/assets/img/general/portal/inbox/question.png);
+  background-image: url(@/assets/img/general/portal/inbox/question.svg);
+}
+.agent_inbox__icon.notice {
+  background-image: url(@/assets/img/general/portal/inbox/notice.png);
+  background-image: url(@/assets/img/general/portal/inbox/notice.svg);
 }
 </style>

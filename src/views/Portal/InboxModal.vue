@@ -17,17 +17,18 @@
           "
           @mouseenter="selected = index"
         >
-          <span class="styled_line__label">{{ kind_text[item.kind] }}</span>
-          <span class="styled_line__separator"></span>
+          <span class="styled_line__label desktop_only">{{ kind_text[item.kind] }}</span>
+          <span class="styled_line__separator desktop_only"></span>
           <span class="styled_line__value inbox_row__value">
             <span class="inbox_row__title">{{ item.title }}</span>
             <span class="inbox_row__meta"
-              >{{ item.agent.name }} · {{ relative_time(item.created_at, now) }}</span
+              ><span class="mobile_only">{{ kind_text[item.kind] }} · </span>{{ item.agent.name }} · {{ relative_time(item.created_at, now) }}</span
             >
           </span>
           <span
             class="button_pointer_text inbox_row__status"
             :class="{ waiting: status_of(item) == 'pending', urgent: item.priority == 'high' }"
+            :title="item.priority == 'high' && status_of(item) == 'pending' ? 'Urgent' : null"
             >{{
               status_of(item) == "pending"
                 ? time_left(item.expires_at, now) || (item.kind == "notice" ? "Unread" : "Waiting")
@@ -40,7 +41,7 @@
         <b>You're all caught up!</b> When one of your agents needs an approval or has a question,
         it'll show up here and on your devices.
         <br /><br />
-        To connect an agent or turn on notifications, open your
+        Open your
         <span
           class="button_pointer_text button_pointer_icon click-action"
           @click="$router.push({ name: 'settings', query: $route.query })"
@@ -48,6 +49,7 @@
           <div class="settings_icon icon"></div>
           Settings
         </span>
+        to connect an agent or turn on notifications.
       </div>
     </div>
     <div class="bottom_actions">
@@ -55,7 +57,7 @@
       <div class="flex_spacer"></div>
       <button
         class="continue_action click_ctrlenter"
-        :disabled="!items.length"
+        v-if="items.length"
         @click="open_item(items[selected])"
       >
         Open
@@ -161,11 +163,12 @@ export default {
   outline: solid 2px transparent;
   transition: outline-color 0.1s ease-out, opacity 0.1s ease-out;
 }
-.inbox_row.selected {
+.inbox_row.selected,
+.inbox_row:focus-visible {
   outline-color: var(--color-overlay-border);
 }
 .inbox_row.resolved {
-  opacity: 0.6;
+  opacity: 0.7;
 }
 .inbox_row.resolved.selected {
   opacity: 0.85;

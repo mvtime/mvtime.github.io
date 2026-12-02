@@ -61,23 +61,28 @@
           </div>
         </div>
         <div class="inbox_item__answer" v-if="item.kind == 'question' && status == 'pending'">
-          <div class="styled_line_links" v-if="item.choices">
-            <span
+          <div class="styled_line_links" v-if="item.choices" role="group" aria-label="Answers">
+            <button
+              type="button"
               class="styled_line_links__link inbox_item__choice"
               v-for="(choice, index) in item.choices"
               :key="choice"
-              :class="{ active: answer == choice }"
+              :class="{ active: choice == picked }"
+              :aria-pressed="choice == picked"
               :title="`Press ${index + 1}`"
-              @click="answer = answer == choice ? '' : choice"
-              >{{ choice }}</span
+              @click="pick(choice)"
             >
+              {{ choice }}
+            </button>
           </div>
           <div class="inputs_row" v-if="item.allow_text">
             <textarea
               class="styled_input styled_textarea"
-              v-model="answer"
+              v-model="written"
               ref="answer"
+              aria-label="Your answer"
               :placeholder="item.choices ? 'Or write your own answer' : 'Your answer'"
+              @input="picked = ''"
               @keydown.enter.exact.prevent="respond({ answer })"
             ></textarea>
           </div>
@@ -118,7 +123,7 @@
           v-else-if="item.kind == 'question'"
           class="continue_action click_ctrlenter"
           :class="{ loading_bg: loading }"
-          :disabled="!!loading || !answer.trim()"
+          :disabled="!!loading || !answer"
           @click="respond({ answer })"
         >
           Send answer
@@ -166,7 +171,8 @@ export default {
   data() {
     return {
       fetched: null,
-      answer: "",
+      picked: "",
+      written: "",
       loading: false,
       now: Date.now(),
       timer: null,
@@ -198,6 +204,9 @@ export default {
     },
     left() {
       return this.status == "pending" ? timeLeft(this.item.expires_at, this.now) : null;
+    },
+    answer() {
+      return this.written.trim() || this.picked;
     },
     task() {
       return this.$store.inbox_task(this.item?.task_ref);
@@ -306,6 +315,10 @@ export default {
         this.$router.replace({ name: "inboxitem", params: { id: next.id }, query: this.$route.query });
       }
     },
+    pick(choice) {
+      this.picked = this.picked == choice ? "" : choice;
+      this.written = "";
+    },
     add_as_task() {
       this.$router.push({
         name: "newtask",
@@ -322,7 +335,7 @@ export default {
       } else if (pending && this.item.kind == "approval" && (key == "a" || key == "d")) {
         this.respond({ decision: key == "a" ? "approve" : "deny" });
       } else if (pending && this.item.choices?.[Number(key) - 1]) {
-        this.answer = this.item.choices[Number(key) - 1];
+        this.pick(this.item.choices[Number(key) - 1]);
       } else {
         return;
       }
@@ -332,7 +345,8 @@ export default {
   watch: {
     id() {
       this.fetched = null;
-      this.answer = "";
+      this.picked = "";
+      this.written = "";
       this.get_item();
     },
   },
@@ -364,7 +378,7 @@ export default {
 }
 .inbox_item__context {
   font-size: 13px;
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 .inbox_item__answer {
   margin-top: var(--padding-overlay);
@@ -377,6 +391,10 @@ export default {
 }
 .inbox_item__choice {
   flex-grow: 0;
+  border: none;
+  color: var(--color-on-overlay-input);
+  font-family: inherit;
+  cursor: pointer;
   height: var(--height-overlay-secondary-input);
   line-height: var(--height-overlay-secondary-input);
   padding: 0 calc(var(--padding-overlay-link) * 2);
@@ -384,9 +402,21 @@ export default {
   font-size: 14px;
   user-select: none;
 }
+.inbox_item__choice:hover {
+  background-color: var(--color-overlay-link-hover);
+}
+.inbox_item__choice:focus-visible {
+  outline: solid 2px var(--color-overlay-border);
+}
 .inbox_item__choice.active {
   background-color: var(--color-theme);
   color: var(--color-theme-accent);
+}
+@media (max-width: 500px) {
+  .inbox_item__choice {
+    height: var(--height-overlay-input);
+    line-height: var(--height-overlay-input);
+  }
 }
 .inbox_item__extra {
   margin-top: var(--padding-overlay);
