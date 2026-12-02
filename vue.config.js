@@ -108,6 +108,7 @@ module.exports = defineConfig({
   pwa: {
     workboxOptions: {
       skipWaiting: true,
+      importScripts: ["inbox-sw.js"],
     },
     themeColor: "",
     msTileColor: `#${process.env.VUE_APP_THEME_COLOR}`,

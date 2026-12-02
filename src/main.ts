@@ -14,6 +14,7 @@ import { useMainStore } from "@/store";
 import { useShortcuts } from "@/store/shortcuts";
 import { useMagic } from "@/store/magic";
 import { useNotifications } from "@/store/notifications";
+import { listenForInboxPush } from "@/firebase/push";
 
 // Typescript Things
 declare global {
@@ -101,6 +102,7 @@ window.addEventListener("online", () => {
   new Toast("You're back online!", "default", 3500, require("@/assets/img/general/toast/connection-success.svg"));
   _status.log("🛜 Connection restored");
 });
+listenForInboxPush();
 
 // styles
 import "@/assets/style/main.css";
